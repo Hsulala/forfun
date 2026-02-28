@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>婚禮籌備清單</title>
+  <style>
+    :root {
+      --bg-color: #1e1e1e; /* 深灰背景 */
+      --card-bg: #2c2c2e;  /* 區塊背景 */
+      --text-main: #f5f5f7;
+      --text-muted: #8e8e93;
+      --accent: #d4af37;   /* 低調的質感金 */
+      --nav-bg: #151515;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      padding-bottom: 70px; /* 留給底部導覽列的空間 */
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      margin: 20px 15px 10px;
+      color: var(--accent);
+      border-bottom: 1px solid #444;
+      padding-bottom: 5px;
+    }
+
+    .list-group {
+      background-color: var(--card-bg);
+      border-radius: 10px;
+      margin: 0 15px;
+      padding: 5px 15px;
+    }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 0;
+      border-bottom: 1px solid #3a3a3c;
+    }
+
+    .list-item:last-child {
+      border-bottom: none;
+    }
+
+    .item-label {
+      font-size: 1rem;
+      transition: all 0.3s ease;
+    }
+
+    .item-label.locked {
+      color: var(--text-muted);
+    }
+
+    .item-label.done {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    /* iOS 風格的 Toggle 開關 */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 24px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #555;
+      transition: .4s;
+      border-radius: 24px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px; width: 18px;
+      left: 3px; bottom: 3px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+    input:checked + .slider { background-color: var(--accent); }
+    input:checked + .slider:before { transform: translateX(22px); }
+    input:disabled + .slider { background-color: #333; cursor: not-allowed; }
+
+    /* 圓形 Checkbox */
+    .checkbox-container {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .checkbox-container input {
+      display: none;
+    }
+    .checkmark {
+      width: 22px;
+      height: 22px;
+      border: 2px solid var(--text-muted);
+      border-radius: 50%;
+      margin-right: 15px;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    .checkbox-container input:checked + .checkmark {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+    .checkbox-container input:checked + .checkmark::after {
+      content: "✔";
+      position: absolute;
+      color: #1e1e1e;
+      font-size: 14px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-weight: bold;
+    }
+
+    /* 底部導覽列 */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      background-color: var(--nav-bg);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.5);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1rem;
+      font-weight: bold;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--bg-color);
+      background-color: var(--accent);
+    }
+
+    /* 頁面切換 */
+    .page { display: none; }
+    .page.active { display: block; }
+  </style>
+</head>
+<body>
+
+  <div id="setup-page" class="page active">
+    <h2>關鍵定案</h2>
+    <div class="list-group">
+      <div class="list-item">
+        <span class="item-label">婚宴場地 (飯店/餐廳)</span>
+        <label class="switch"><input type="checkbox" data-id="venue" onchange="toggleItem(this)"><span class="slider"></span></label>
+      </div>
+      <div class="list-item">
+        <span class="item-label">結婚登記日</span>
+        <label class="switch"><input type="checkbox" data-id="registry" onchange="toggleItem(this)"><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <h2>禮俗與金飾</h2>
+    <div class="list-group">
+      <div class="list-item">
+        <span class="item-label locked">聘金 (36萬) - 必選</span>
+        <label class="switch"><input type="checkbox" checked disabled><span class="slider"></span></label>
+      </div>
+      <div class="list-item">
+        <span class="item-label">喜餅</span>
+        <label class="switch"><input type="checkbox" data-id="cookies" onchange="toggleItem(this)"><span class="slider"></span></label>
+      </div>
+      <div class="list-item">
+        <span class="item-label">鑽戒 (求婚戒)</span>
+        <label class="switch"><input type="checkbox" data-id="diamond" onchange="toggleItem(this)"><span class="slider"></span></label>
+      </div>
+      <div class="list-item">
+        <span class="item-label">對戒 (婚戒)</span>
+        <label class="switch"><input type="checkbox" data-id="rings" onchange="toggleItem(this)"><span class="slider"></span></label>
+      </div>
+      <div class="list-item">
+        <span class="item-label">金飾 (項鍊/手環/耳環)</span>
+        <label class="switch"><input type="checkbox" data-id="gold" onchange="toggleItem(this)"><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <h2>造型與影像</h2>
+    <div class="list-group">
+      <div class="list-item">
+        <span class="item-label">新娘秘書</span>
+        <label class="switch"><input type="checkbox" data-id="makeup" onchange="toggleItem(this)"><span class="slider"></span></label>
+      </div>
+      <div class="list-item">
+        <span class="item-label">婚紗照</span>
+        <label class="switch"><input type="checkbox" data-id="photos" onchange="toggleItem(this)"><span class="slider"></span></label>
+      </div>
+      <div class="list-item">
+        <span class="item-label">宴客西裝/禮服</span>
+        <label class="switch"><input type="checkbox" data-id="suits" onchange="toggleItem(this)"><span class="slider"></span></label>
+      </div>
+      <div class="list-item">
+        <span class="item-label">婚禮攝影 (平面)</span>
+        <label class="switch"><input type="checkbox" data-id="photographer" onchange="toggleItem(this)"><span class="slider"></span></label>
+      </div>
+    </div>
+  </div>
+
+  <div id="todo-page" class="page">
+    <h2>我的專屬任務</h2>
+    <div class="list-group" id="todo-list-container">
+      </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('setup')">清單設定</button>
+    <button class="nav-btn" onclick="switchTab('todo')">待辦任務</button>
+  </div>
+
+  <script>
+    // 預設的資料結構
+    const defaultData = {
+      dowry: { label: "聘金 (36萬準備/匯款)", selected: true, done: false, locked: true }, // 鎖定項目
+      venue: { label: "確認婚宴場地與日期", selected: false, done: false, locked: false },
+      registry: { label: "預約戶政事務所登記", selected: false, done: false, locked: false },
+      cookies: { label: "試吃與訂購喜餅", selected: false, done: false, locked: false },
+      diamond: { label: "挑選鑽戒", selected: false, done: false, locked: false },
+      rings: { label: "挑選結婚對戒", selected: false, done: false, locked: false },
+      gold: { label: "準備/租借金飾", selected: false, done: false, locked: false },
+      makeup: { label: "試妝與下訂新秘", selected: false, done: false, locked: false },
+      photos: { label: "預約婚紗照拍攝", selected: false, done: false, locked: false },
+      suits: { label: "試穿宴客西裝/禮服", selected: false, done: false, locked: false },
+      photographer: { label: "尋找與下訂婚禮攝影", selected: false, done: false, locked: false }
+    };
+
+    // 從 LocalStorage 讀取資料，若無則使用預設值
+    let weddingData = JSON.parse(localStorage.getItem('weddingData')) || defaultData;
+
+    // 初始化頁面：將儲存的狀態還原到設定頁面的開關上
+    function initSetupPage() {
+      for (const id in weddingData) {
+        if (!weddingData[id].locked) {
+          const checkbox = document.querySelector(`input[data-id="${id}"]`);
+          if (checkbox) {
+            checkbox.checked = weddingData[id].selected;
+          }
+        }
+      }
+    }
+
+    // 處理「設定頁面」的開關切換
+    function toggleItem(element) {
+      const id = element.getAttribute('data-id');
+      weddingData[id].selected = element.checked;
+      saveData();
+    }
+
+    // 處理「待辦任務」的打勾
+    function toggleTodo(id) {
+      weddingData[id].done = !weddingData[id].done;
+      saveData();
+      renderTodoList(); // 重新渲染以更新刪除線樣式
+    }
+
+    // 將資料存入 LocalStorage
+    function saveData() {
+      localStorage.setItem('weddingData', JSON.stringify(weddingData));
+    }
+
+    // 渲染待辦任務清單
+    function renderTodoList() {
+      const container = document.getElementById('todo-list-container');
+      container.innerHTML = ''; // 清空現有內容
+
+      let hasItems = false;
+      for (const id in weddingData) {
+        const item = weddingData[id];
+        // 只有被選中 (selected) 或是被鎖定 (locked，例如聘金) 的項目才會顯示在待辦清單
+        if (item.selected || item.locked) {
+          hasItems = true;
+          const labelClass = item.done ? "item-label done" : "item-label";
+          const isChecked = item.done ? "checked" : "";
+          
+          container.innerHTML += `
+            <label class="list-item checkbox-container">
+              <input type="checkbox" ${isChecked} onchange="toggleTodo('${id}')">
+              <span class="checkmark"></span>
+              <span class="${labelClass}">${item.label}</span>
+            </label>
+          `;
+        }
+      }
+
+      if (!hasItems) {
+        container.innerHTML = '<div style="padding: 20px; text-align: center; color: #8e8e93;">目前沒有任務，請先到「清單設定」開啟需要的項目喔！</div>';
+      }
+    }
+
+    // 切換底部頁籤
+    function switchTab(tab) {
+      // 按鈕樣式切換
+      const btns = document.querySelectorAll('.nav-btn');
+      btns[0].classList.toggle('active', tab === 'setup');
+      btns[1].classList.toggle('active', tab === 'todo');
+
+      // 頁面顯示切換
+      document.getElementById('setup-page').classList.toggle('active', tab === 'setup');
+      document.getElementById('todo-page').classList.toggle('active', tab === 'todo');
+
+      // 如果切換到待辦任務，就重新渲染畫面
+      if (tab === 'todo') {
+        renderTodoList();
+      }
+    }
+
+    // 啟動時執行
+    initSetupPage();
+    renderTodoList();
+
+  </script>
+</body>
+</html>
